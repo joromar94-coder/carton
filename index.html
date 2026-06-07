@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قائمة المسلسلات</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 15px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .card:active {
+            transform: scale(0.98);
+        }
+        .card img {
+            width: 70px;
+            height: 70px;
+            border-radius: 8px;
+            object-fit: cover;
+            background-color: #eee;
+        }
+        .card-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #222;
+        }
+        .card-subtitle {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .loading {
+            text-align: center;
+            color: #888;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>الكرتون المدبلج</h2>
+    <div id="loading" class="loading">جاري تحميل المسلسلات من السيرفر...</div>
+    <div id="series-container" class="container"></div>
+
+    <script>
+        // إعدادات Firebase الخاصة بـ عمر
+        const firebaseConfig = {
+            apiKey: "AIzaSyAzlxVBdvMJ1ccx_SAzYtVGsL-cjrCep1Y",
+            authDomain: "omar-carton-17321.firebaseapp.com",
+            projectId: "omar-carton-17321",
+            storageBucket: "omar-carton-17321.firebasestorage.app",
+            messagingSenderId: "1042029874431",
+            appId: "1:1042029874431:web:fda9376cda4713456910ca"
+        };
+
+        // تفعيل Firebase و Firestore
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const container = document.getElementById('series-container');
+        const loadingElement = document.getElementById('loading');
+
+        // جلب البيانات تلقائياً من مجموعة "cartoons"
+        db.collection("cartoons").onSnapshot((querySnapshot) => {
+            container.innerHTML = ""; 
+            loadingElement.style.display = "none"; 
+
+            if(querySnapshot.empty) {
+                container.innerHTML = "<p style='text-align:center; color:#999;'>لا يوجد مسلسلات حالياً في السيرفر</p>";
+                return;
+            }
+
+            querySnapshot.forEach((doc) => {
+                const data = doc.data();
+                
+                const card = document.createElement('div');
+                card.className = 'card';
+                
+                const imageUrl = data.image && data.image !== "1" && data.image !== "test" ? data.image : "https://via.placeholder.com/70";
+                const title = data.title || "مسلسل بدون عنوان";
+                const subtitle = "اضغط للمشاهدة";
+
+                card.innerHTML = `
+                    <img src="${imageUrl}" alt="${title}">
+                    <div class="card-info">
+                        <div class="card-title">${title}</div>
+                        <div class="card-subtitle">${subtitle}</div>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    alert("جاري تجهيز مشغل الحلقات لـ " + title);
+                };
+
+                container.appendChild(card);
+            });
+        }, (error) => {
+            console.error("خطأ في جلب البيانات: ", error);
+            loadingElement.innerText = "فشل تحميل البيانات، تأكد من إعدادات القواعد (Rules) في Firebase.";
+        });
+    </script>
+</body>
+</html>
