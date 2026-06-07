@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>قائمة المسلسلات</title>
+    <title>تطبيق الكرتون</title>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
@@ -32,10 +32,6 @@
             align-items: center;
             gap: 15px;
             cursor: pointer;
-            transition: transform 0.2s;
-        }
-        .card:active {
-            transform: scale(0.98);
         }
         .card img {
             width: 70px;
@@ -44,35 +40,62 @@
             object-fit: cover;
             background-color: #eee;
         }
-        .card-info {
-            display: flex;
-            flex-direction: column;
-        }
         .card-title {
             font-size: 18px;
             font-weight: bold;
             color: #222;
         }
-        .card-subtitle {
-            font-size: 14px;
-            color: #666;
-            margin-top: 5px;
+        .back-btn {
+            background-color: #333;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            display: inline-block;
         }
-        .loading {
+        .episode-btn {
+            background: #ffffff;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: right;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .video-container {
             text-align: center;
-            color: #888;
-            margin-top: 50px;
+            margin-top: 10px;
+        }
+        video {
+            width: 100%;
+            max-width: 600px;
+            border-radius: 10px;
+            background-color: black;
         }
     </style>
 </head>
 <body>
 
-    <h2>الكرتون المدبلج</h2>
-    <div id="loading" class="loading">جاري تحميل المسلسلات من السيرفر...</div>
-    <div id="series-container" class="container"></div>
+    <div id="main-page">
+        <h2>الكرتون المدبلج</h2>
+        <div id="series-container" class="container"></div>
+    </div>
+
+    <div id="episodes-page" style="display: none;">
+        <button class="back-btn" onclick="showMainPage()">⬅ عودة للمسلسلات</button>
+        <h2 id="current-series-title">الحلقات</h2>
+        <div id="video-box" class="video-container" style="display: none;">
+            <video id="video-player" controls autoplay src=""></video>
+            <h3 id="current-episode-title" style="margin-top:10px;"></h3>
+        </div>
+        <div id="episodes-container" class="container"></div>
+    </div>
 
     <script>
-        // إعدادات Firebase الخاصة بـ عمر
         const firebaseConfig = {
             apiKey: "AIzaSyAzlxVBdvMJ1ccx_SAzYtVGsL-cjrCep1Y",
             authDomain: "omar-carton-17321.firebaseapp.com",
@@ -82,51 +105,78 @@
             appId: "1:1042029874431:web:fda9376cda4713456910ca"
         };
 
-        // تفعيل Firebase و Firestore
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const container = document.getElementById('series-container');
-        const loadingElement = document.getElementById('loading');
-
-        // جلب البيانات تلقائياً من مجموعة "cartoons"
+        // جلب المسلسلات
         db.collection("cartoons").onSnapshot((querySnapshot) => {
-            container.innerHTML = ""; 
-            loadingElement.style.display = "none"; 
-
-            if(querySnapshot.empty) {
-                container.innerHTML = "<p style='text-align:center; color:#999;'>لا يوجد مسلسلات حالياً في السيرفر</p>";
-                return;
-            }
-
+            const container = document.getElementById('series-container');
+            container.innerHTML = "";
             querySnapshot.forEach((doc) => {
                 const data = doc.data();
-                
                 const card = document.createElement('div');
                 card.className = 'card';
+                const imageUrl = data.image && data.image !== "1" ? data.image : "https://via.placeholder.com/70";
                 
-                const imageUrl = data.image && data.image !== "1" && data.image !== "test" ? data.image : "https://via.placeholder.com/70";
-                const title = data.title || "مسلسل بدون عنوان";
-                const subtitle = "اضغط للمشاهدة";
-
                 card.innerHTML = `
-                    <img src="${imageUrl}" alt="${title}">
-                    <div class="card-info">
-                        <div class="card-title">${title}</div>
-                        <div class="card-subtitle">${subtitle}</div>
-                    </div>
+                    <img src="${imageUrl}">
+                    <div class="card-title">${data.title}</div>
                 `;
-
-                card.onclick = () => {
-                    alert("جاري تجهيز مشغل الحلقات لـ " + title);
-                };
-
+                
+                card.onclick = () => loadEpisodes(data.title);
                 container.appendChild(card);
             });
-        }, (error) => {
-            console.error("خطأ في جلب البيانات: ", error);
-            loadingElement.innerText = "فشل تحميل البيانات، تأكد من إعدادات القواعد (Rules) في Firebase.";
         });
+
+        // جلب الحلقات الخاصة بالمسلسل المختار
+        function loadEpisodes(seriesName) {
+            document.getElementById('main-page').style.display = 'none';
+            document.getElementById('episodes-page').style.display = 'block';
+            document.getElementById('current-series-title').innerText = seriesName;
+            
+            const container = document.getElementById('episodes-container');
+            container.innerHTML = "<p>جاري تحميل الحلقات...</p>";
+            document.getElementById('video-box').style.display = 'none';
+
+            db.collection("episodes").where("series", "==", seriesName).onSnapshot((querySnapshot) => {
+                container.innerHTML = "";
+                if(querySnapshot.empty) {
+                    container.innerHTML = "<p>لا يوجد حلقات مضافة لهذا المسلسل بعد.</p>";
+                    return;
+                }
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const btn = document.createElement('div');
+                    btn.className = 'episode-btn';
+                    btn.innerText = data.title;
+                    
+                    btn.onclick = () => playVideo(data.videoUrl, data.title);
+                    container.appendChild(btn);
+                });
+            });
+        }
+
+        function playVideo(url, title) {
+            const videoBox = document.getElementById('video-box');
+            const player = document.getElementById('video-player');
+            const titleElement = document.getElementById('current-episode-title');
+            
+            if(url === "test") {
+                alert("هذه حلقة تجريبية، يرجى وضع رابط فيديو حقيقي ينتهي بـ .mp4 في السيرفر");
+                return;
+            }
+            
+            titleElement.innerText = title;
+            player.src = url;
+            videoBox.style.display = 'block';
+            player.load();
+        }
+
+        function showMainPage() {
+            document.getElementById('episodes-page').style.display = 'none';
+            document.getElementById('main-page').style.display = 'block';
+            document.getElementById('video-player').pause();
+        }
     </script>
 </body>
 </html>
